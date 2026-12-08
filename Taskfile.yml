@@ -1,0 +1,46 @@
+version: '3'
+
+vars:
+  BIN_DIR:
+    sh: echo "${BIN_DIR:-$(go env GOPATH)/bin}"
+  RC_FILE:
+    sh: case "$SHELL" in */zsh) echo "$HOME/.zshrc" ;; *) echo "$HOME/.bashrc" ;; esac
+  SOURCE_LINE: source {{.TASKFILE_DIR}}/shell/lsproj.sh
+  CONFIG_FILE:
+    sh: echo "${XDG_CONFIG_HOME:-$HOME/.config}/lsproj/config.yaml"
+
+tasks:
+  build:
+    desc: Build lsproj into BIN_DIR
+    cmds:
+      - mkdir -p "{{.BIN_DIR}}"
+      - go build -o "{{.BIN_DIR}}/lsproj" .
+
+  install:
+    desc: Build the binary, hook the shell wrapper into your rc file, and create a default config
+    cmds:
+      - task: build
+      - task: install:shell
+      - task: install:config
+
+  install:shell:
+    desc: Add the lsproj shell wrapper to ~/.zshrc or ~/.bashrc (based on $SHELL)
+    cmds:
+      - echo '{{.SOURCE_LINE}}' >> "{{.RC_FILE}}"
+      - echo "Added to {{.RC_FILE}}; restart your shell or run '{{.SOURCE_LINE}}'"
+    status:
+      - grep -qxF '{{.SOURCE_LINE}}' "{{.RC_FILE}}"
+
+  install:config:
+    desc: Write a starter config (never overwrites an existing one)
+    cmds:
+      - mkdir -p "$(dirname "{{.CONFIG_FILE}}")"
+      - |
+        cat > "{{.CONFIG_FILE}}" <<'EOF'
+        roots:
+          - ~/code
+        cache_ttl: 5m
+        EOF
+      - echo "Wrote {{.CONFIG_FILE}}"
+    status:
+      - test -f "{{.CONFIG_FILE}}"
