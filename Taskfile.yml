@@ -39,7 +39,7 @@ tasks:
         cat > "{{.CONFIG_FILE}}" <<'EOF'
         roots:
           - ~/code
-        cache_ttl: 5m
+        cache_ttl: 720h # ~1 month
         EOF
       - echo "Wrote {{.CONFIG_FILE}}"
     status:
